@@ -42,10 +42,10 @@ jobs:
           # --exit-code 0 = warn mód: jelent, de nem állítja meg a pipeline-t
           gitleaks git . --redact --exit-code 0 \
             --report-format json --report-path gitleaks.json
-          count=$(jq length gitleaks.json)
-          echo "### gitleaks: ${count} finding (warn mode)" >> "$GITHUB_STEP_SUMMARY"
-          jq -r '.[] | "- `\(.RuleID)` in `\(.File)` (commit \(.Commit[0:8]))"' gitleaks.json \
-            | head -n 20 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summary (gitleaks)
+        if: always()
+        run: bash scripts/ci/summary-gitleaks.sh gitleaks.json >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -70,14 +70,10 @@ jobs:
             --config p/nodejsscan --config p/owasp-top-ten \
             --sarif --output /src/semgrep.sarif
           # warn mód: --error nélkül a semgrep findingnál is 0-val lép ki
-          {
-            echo "### Semgrep: $(jq '.runs[0].results | length' semgrep.sarif) finding (warn mode)"
-            # a severity a szabály definíciójában van, a result csak ruleId-vel hivatkozik rá
-            jq -r '.runs[0] as $r
-                   | ($r.tool.driver.rules | map({(.id): .defaultConfiguration.level}) | add) as $lvl
-                   | $r.results[] | ($lvl[.ruleId] // "unknown")' semgrep.sarif \
-              | sort | uniq -c | sed 's/^/- /'
-          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summary (Semgrep)
+        if: always()
+        run: bash scripts/ci/summary-semgrep.sh semgrep.sarif >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
         if: always()
