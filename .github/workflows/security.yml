@@ -52,6 +52,7 @@ jobs:
         with:
           name: gitleaks-report
           path: gitleaks.json
+
   sast:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
@@ -71,7 +72,11 @@ jobs:
           # warn mód: --error nélkül a semgrep findingnál is 0-val lép ki
           {
             echo "### Semgrep: $(jq '.runs[0].results | length' semgrep.sarif) finding (warn mode)"
-            jq -r '.runs[0].results[].level' semgrep.sarif | sort | uniq -c | sed 's/^/- /'
+            # a severity a szabály definíciójában van, a result csak ruleId-vel hivatkozik rá
+            jq -r '.runs[0] as $r
+                   | ($r.tool.driver.rules | map({(.id): .defaultConfiguration.level}) | add) as $lvl
+                   | $r.results[] | ($lvl[.ruleId] // "unknown")' semgrep.sarif \
+              | sort | uniq -c | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
@@ -79,3 +84,9 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: semgrep-report
+          path: semgrep.sarif
