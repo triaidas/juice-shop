@@ -1,0 +1,53 @@
+name: security
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: alapból csak olvasás, jobonként bővítjük, ha kell
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # teljes history: a régi commitokban lévő secret is számít
+
+      - name: Install gitleaks (pinned + checksum)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -sSfLO "${base}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          sha256sum --ignore-missing -c "gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
+          sudo mv gitleaks /usr/local/bin/
+          gitleaks version
+
+      - name: Run gitleaks (WARN mode)
+        run: |
+          # --exit-code 0 = warn mód: jelent, de nem állítja meg a pipeline-t
+          gitleaks git . --redact --exit-code 0 \
+            --report-format json --report-path gitleaks.json
+          count=$(jq length gitleaks.json)
+          echo "### gitleaks: ${count} finding (warn mode)" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.[] | "- `\(.RuleID)` in `\(.File)` (commit \(.Commit[0:8]))"' gitleaks.json \
+            | head -n 20 >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gitleaks-report
+          path: gitleaks.json
