@@ -9,7 +9,7 @@ total=$(jq 'length' "$report")
 files_total=$(jq -r '.[].File' "$report" | sort -u | wc -l)
 # Which affected files still exist in the current tree? (the rest only lives in git history)
 files_present=$(jq -r '.[].File' "$report" | sort -u \
-  | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done | wc -l)
+  | while IFS= read -r f; do if [ -f "$f" ]; then echo "$f"; fi; done | wc -l)
 
 echo "### 🔑 gitleaks: ${total} findings (${mode} mode)"
 echo
