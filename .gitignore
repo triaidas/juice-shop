@@ -71,3 +71,5 @@ config/*.yml
 .playwright-mcp/
 cypress/screenshots/
 semgrep.json
+trivy-fs.*
+trivy-fs.*
