@@ -16,9 +16,9 @@ concurrency:
 
 env:
   GITLEAKS_VERSION: "8.30.1"
-  SEMGREP_VERSION: "<VERZIÓ>"   # a nálad már beírt értéket hagyd meg
+  SEMGREP_VERSION: "1.187.0"   # a nálad már beírt értéket hagyd meg
   # Tag + digest: a tag olvasható, de a digest dönt (a tag áthelyezhető, a digest nem)
-  TRIVY_IMAGE: "aquasec/trivy:<TRIVY_VERZIÓ>@sha256:<DIGEST>"
+  TRIVY_IMAGE: "aquasec/trivy:0.76.1@sha256:sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
 
 jobs:
   secrets:
