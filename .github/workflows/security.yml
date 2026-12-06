@@ -16,9 +16,9 @@ concurrency:
 
 env:
   GITLEAKS_VERSION: "8.30.1"
-  SEMGREP_VERSION: "1.187.0"   # a nálad már beírt értéket hagyd meg
+  SEMGREP_VERSION: "1.187.0"
   # Tag + digest: a tag olvasható, de a digest dönt (a tag áthelyezhető, a digest nem)
-  TRIVY_IMAGE: "aquasec/trivy:0.76.1@sha256:sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
+  TRIVY_IMAGE: "aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
 
 jobs:
   secrets:
@@ -78,7 +78,7 @@ jobs:
         run: bash scripts/ci/summary-semgrep.sh semgrep.sarif >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
-        if: always()
+        if: always() && hashFiles('semgrep.sarif') != ''
         with:
           sarif_file: semgrep.sarif
           category: semgrep
@@ -109,19 +109,19 @@ jobs:
         run: |
           # secret scanner kikapcsolva: azt a gitleaks csinálja (nincs dupla finding)
           docker run --rm -v "$PWD:/src" -w /src "${TRIVY_IMAGE}" \
-            fs --scanners vuln,misconfig --exit-code 0 \
+            fs --skip-version-check --scanners vuln,misconfig --exit-code 0 \
             --skip-dirs test --skip-dirs data/static/codefixes \
             --format json --output /src/trivy-fs.json .
           # egyszer scannelünk, a SARIF-et a JSON-ból konvertáljuk
           docker run --rm -v "$PWD:/src" -w /src "${TRIVY_IMAGE}" \
-            convert --format sarif --output /src/trivy-fs.sarif /src/trivy-fs.json
+            convert --skip-version-check --format sarif --output /src/trivy-fs.sarif /src/trivy-fs.json
 
       - name: Summary (Trivy fs)
         if: always()
         run: bash scripts/ci/summary-trivy.sh trivy-fs.json "Trivy fs (SCA + IaC)" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
-        if: always()
+        if: always() && hashFiles('trivy-fs.sarif') != ''
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
