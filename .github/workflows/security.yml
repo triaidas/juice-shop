@@ -20,6 +20,7 @@ env:
   # Tag + digest: a tag olvasható, de a digest dönt (a tag áthelyezhető, a digest nem)
   TRIVY_IMAGE: "aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
   SYFT_IMAGE: "anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a"
+  ZAP_IMAGE: "ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c"
 
 jobs:
   secrets:
@@ -237,3 +238,58 @@ jobs:
         with:
           name: sbom
           path: sbom.cdx.json
+
+  dast:
+    name: DAST (ZAP baseline)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6   # a summary scriptek miatt kell
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: image-tar
+
+      - name: Start app (isolated network, localhost only)
+        run: |
+          docker load -i juice-shop.tar
+          docker network create dast
+          # csak a runner 127.0.0.1-én érhető el (health checkhez); a ZAP a belső hálón éri el
+          docker run -d --name juice-shop --network dast -p 127.0.0.1:3000:3000 juice-shop:ci
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://127.0.0.1:3000/; then
+              echo "App ready after ${i}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "App did not become ready in 60s"; docker logs juice-shop | tail -50; exit 1
+
+      - name: Run ZAP baseline (WARN mode)
+        run: |
+          mkdir -p zap && chmod 777 zap   # a ZAP konténer 'zap' userként ír ide
+          set +e
+          docker run --rm --network dast -v "$PWD/zap:/zap/wrk:rw" "${ZAP_IMAGE}" \
+            zap-baseline.py -t http://juice-shop:3000 -m 1 \
+            -J zap.json -r zap.html -I
+          rc=$?
+          set -e
+          echo "ZAP exit code: ${rc}"
+          # 0 = ok, 1 = FAIL szabály, 2 = WARN; warn módban ezek nem állítják meg a pipeline-t
+          # 3 = a ZAP maga hibázott -> ez tool-hiba, ezt NEM nyeljük le
+          if [ "$rc" -eq 3 ]; then echo "ZAP itself failed"; exit 1; fi
+
+      - name: Summary (ZAP)
+        if: always()
+        run: bash scripts/ci/summary-zap.sh zap/zap.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: App logs on failure
+        if: failure()
+        run: docker logs juice-shop | tail -100
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-report
+          path: |
+            zap/zap.json
+            zap/zap.html
