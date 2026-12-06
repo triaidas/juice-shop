@@ -16,6 +16,7 @@ concurrency:
 
 env:
   GITLEAKS_VERSION: "8.30.1"
+  SEMGREP_VERSION: "1.187.0"
 
 jobs:
   secrets:
@@ -41,13 +42,47 @@ jobs:
           # --exit-code 0 = warn mód: jelent, de nem állítja meg a pipeline-t
           gitleaks git . --redact --exit-code 0 \
             --report-format json --report-path gitleaks.json
-          count=$(jq length gitleaks.json)
-          echo "### gitleaks: ${count} finding (warn mode)" >> "$GITHUB_STEP_SUMMARY"
-          jq -r '.[] | "- `\(.RuleID)` in `\(.File)` (commit \(.Commit[0:8]))"' gitleaks.json \
-            | head -n 20 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summary (gitleaks)
+        if: always()
+        run: bash scripts/ci/summary-gitleaks.sh gitleaks.json >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gitleaks-report
           path: gitleaks.json
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # csak ez a job kap jogot a SARIF feltöltéshez
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run Semgrep (WARN mode)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src "semgrep/semgrep:${SEMGREP_VERSION}" \
+            semgrep scan --metrics=off \
+            --config p/javascript --config p/typescript \
+            --config p/nodejsscan --config p/owasp-top-ten \
+            --sarif --output /src/semgrep.sarif
+          # warn mód: --error nélkül a semgrep findingnál is 0-val lép ki
+
+      - name: Summary (Semgrep)
+        if: always()
+        run: bash scripts/ci/summary-semgrep.sh semgrep.sarif >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: semgrep-report
+          path: semgrep.sarif
