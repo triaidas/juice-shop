@@ -19,6 +19,7 @@ env:
   SEMGREP_VERSION: "1.187.0"
   # Tag + digest: a tag olvasható, de a digest dönt (a tag áthelyezhető, a digest nem)
   TRIVY_IMAGE: "aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
+  SYFT_IMAGE: "anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a"
 
 jobs:
   secrets:
@@ -133,3 +134,106 @@ jobs:
           path: |
             trivy-fs.json
             trivy-fs.sarif
+
+  # ---------- Build once, scan the exact same artifact ----------
+  build:
+    name: Build image
+    runs-on: ubuntu-latest
+    outputs:
+      image_id: ${{ steps.save.outputs.image_id }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build
+        run: docker build -t juice-shop:ci .
+
+      - name: Save image as tar
+        id: save
+        run: |
+          docker save juice-shop:ci -o juice-shop.tar
+          id=$(docker image inspect --format '{{.Id}}' juice-shop:ci)
+          echo "image_id=${id}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### 🏗️ Image built"
+            echo "- Image ID: \`${id}\`"
+            echo "- Tar size: $(du -h juice-shop.tar | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-tar
+          path: juice-shop.tar
+          retention-days: 1     # nagy fájl, csak ennek a runnak kell
+
+  image-scan:
+    name: Container scan (Trivy image)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6   # a summary scriptek miatt kell
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: image-tar
+
+      - name: Run Trivy image (WARN mode)
+        run: |
+          # a docker save tarját olvassa, nem kell docker socket a scannernek
+          docker run --rm -v "$PWD:/src" -w /src "${TRIVY_IMAGE}" \
+            image --skip-version-check --input /src/juice-shop.tar \
+            --scanners vuln --exit-code 0 \
+            --format json --output /src/trivy-image.json
+          docker run --rm -v "$PWD:/src" -w /src "${TRIVY_IMAGE}" \
+            convert --format sarif --output /src/trivy-image.sarif /src/trivy-image.json
+
+      - name: Summary (Trivy image)
+        if: always()
+        run: |
+          echo "Scanned image ID: \`${{ needs.build.outputs.image_id }}\`" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/ci/summary-trivy.sh trivy-image.json "Trivy image" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: trivy-image-report
+          path: |
+            trivy-image.json
+            trivy-image.sarif
+
+  sbom:
+    name: SBOM (Syft, CycloneDX)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: image-tar
+
+      - name: Generate SBOM
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src "${SYFT_IMAGE}" \
+            scan docker-archive:/src/juice-shop.tar \
+            --source-name "${{ github.repository }}" \
+            --source-version "${{ github.event.pull_request.head.sha || github.sha }}" \
+            -o cyclonedx-json=/src/sbom.cdx.json
+
+      - name: Summary (SBOM)
+        if: always()
+        run: bash scripts/ci/summary-sbom.sh sbom.cdx.json >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sbom
+          path: sbom.cdx.json
