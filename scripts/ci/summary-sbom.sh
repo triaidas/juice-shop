@@ -11,18 +11,24 @@ if [ ! -s "$sbom" ]; then
   exit 0
 fi
 
-total=$(jq '[.components[]?] | length' "$sbom")
+pkgs='[.components[]? | select(.type != "file" and .type != "operating-system")]'
+n_pkgs=$(jq "$pkgs | length" "$sbom")
+n_files=$(jq '[.components[]? | select(.type == "file")] | length' "$sbom")
+os=$(jq -r '[.components[]? | select(.type == "operating-system") | "\(.name) \(.version // "")"] | join(", ")' "$sbom")
 spec=$(jq -r '.specVersion // "?"' "$sbom")
-subject=$(jq -r '.metadata.component.name // "?"' "$sbom")
+subject=$(jq -r '"\(.metadata.component.name // "?") @ \(.metadata.component.version // "?")"' "$sbom")
 
-echo "### 🧾 SBOM (CycloneDX ${spec}): ${total} components"
+echo "### 🧾 SBOM (CycloneDX ${spec}): ${n_pkgs} packages"
 echo
-echo "Subject: \`${subject}\`. Full SBOM: \`sbom\` artifact."
+echo "- Subject: \`${subject}\`"
+echo "- Operating system: ${os:-unknown}"
+echo "- Files catalogued (with hashes): ${n_files}"
+echo "- Full SBOM: \`sbom\` artifact"
 echo
-echo "| Ecosystem (purl type) | Components |"
+echo "| Ecosystem (purl type) | Packages |"
 echo "|---|---:|"
-jq -r '[.components[]? | (.purl // "pkg:unknown/") | ltrimstr("pkg:") | split("/")[0] | split("@")[0]]
+jq -r "$pkgs"' | [.[] | (.purl // "pkg:no-purl/") | ltrimstr("pkg:") | split("/")[0] | split("@")[0]]
   | group_by(.) | sort_by(-length)[] | "| \(.[0]) | \(length) |"' "$sbom"
 echo
-no_license=$(jq '[.components[]? | select((.licenses // []) | length == 0)] | length' "$sbom")
-echo "Components without license information: **${no_license}**"
+no_license=$(jq "$pkgs"' | map(select((.licenses // []) | length == 0)) | length' "$sbom")
+echo "Packages without license information: **${no_license}** of ${n_pkgs}"

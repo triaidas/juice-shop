@@ -224,6 +224,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/src" -w /src "${SYFT_IMAGE}" \
             scan docker-archive:/src/juice-shop.tar \
+            --source-name "${{ github.repository }}" \
+            --source-version "${{ github.event.pull_request.head.sha || github.sha }}" \
             -o cyclonedx-json=/src/sbom.cdx.json
 
       - name: Summary (SBOM)
