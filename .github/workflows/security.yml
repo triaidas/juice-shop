@@ -114,7 +114,7 @@ jobs:
             --format json --output /src/trivy-fs.json .
           # egyszer scannelünk, a SARIF-et a JSON-ból konvertáljuk
           docker run --rm -v "$PWD:/src" -w /src "${TRIVY_IMAGE}" \
-            convert --skip-version-check --format sarif --output /src/trivy-fs.sarif /src/trivy-fs.json
+            convert --format sarif --output /src/trivy-fs.sarif /src/trivy-fs.json
 
       - name: Summary (Trivy fs)
         if: always()
