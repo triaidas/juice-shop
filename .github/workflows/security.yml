@@ -41,15 +41,14 @@ jobs:
           sudo mv gitleaks /usr/local/bin/
           gitleaks version
 
-      - name: Run gitleaks (WARN mode)
+      - name: Full history scan (REPORT only)
         run: |
-          # --exit-code 0 = warn mód: jelent, de nem állítja meg a pipeline-t
           gitleaks git . --redact --exit-code 0 \
             --report-format json --report-path gitleaks.json
 
-      - name: Summary (gitleaks)
+      - name: Summary (full history)
         if: always()
-        run: bash scripts/ci/summary-gitleaks.sh gitleaks.json >> "$GITHUB_STEP_SUMMARY"
+        run: MODE=report bash scripts/ci/summary-gitleaks.sh gitleaks.json >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -57,27 +56,62 @@ jobs:
           name: gitleaks-report
           path: gitleaks.json
 
+      # ---- GATE: csak az új commitokban lévő secret blokkol ----
+      - name: "GATE: no new secrets in this change"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) range="${BASE_SHA}..${HEAD_SHA}" ;;
+            push)
+              if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then range="HEAD~1..HEAD"; else range="${BEFORE}..${GITHUB_SHA}"; fi ;;
+            *) echo "No diff range for ${GITHUB_EVENT_NAME}; gate skipped."; exit 0 ;;
+          esac
+          echo "Scanning commit range: ${range}"
+          set +e
+          gitleaks git . --redact --log-opts="${range}" \
+            --report-format json --report-path gitleaks-new.json
+          rc=$?
+          set -e
+          n=$(jq 'length' gitleaks-new.json 2>/dev/null || echo 0)
+          {
+            echo "### 🚦 Secret gate: ${n} new secret(s) in \`${range}\`"
+            if [ "$n" -gt 0 ]; then
+              echo
+              echo "**Blocked.** Remove the secret, **rotate it** (it is already in git history), then push again."
+              echo
+              jq -r '.[] | "- `\(.RuleID)` in `\(.File):\(.StartLine)` (commit \(.Commit[0:8]))"' gitleaks-new.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          # rc: 0 = nincs új secret, 1 = van új secret, egyéb = tool-hiba (az is bukás)
+          exit "$rc"
+
   sast:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
     permissions:
       contents: read
       security-events: write   # csak ez a job kap jogot a SARIF feltöltéshez
+    env:
+      SEMGREP_CONFIGS: --config p/javascript --config p/typescript --config p/nodejsscan --config p/owasp-top-ten
+      # a konténerben root fut, a repó a runner useréé: a git különben "dubious ownership" hibát adna
+      GIT_SAFE: -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # a --baseline-commit miatt kell a base commit is
 
-      - name: Run Semgrep (WARN mode)
+      - name: Full scan (REPORT only)
         run: |
           docker run --rm -v "$PWD:/src" -w /src "semgrep/semgrep:${SEMGREP_VERSION}" \
-            semgrep scan --metrics=off \
-            --config p/javascript --config p/typescript \
-            --config p/nodejsscan --config p/owasp-top-ten \
+            semgrep scan --metrics=off ${SEMGREP_CONFIGS} \
             --sarif --output /src/semgrep.sarif
-          # warn mód: --error nélkül a semgrep findingnál is 0-val lép ki
 
-      - name: Summary (Semgrep)
+      - name: Summary (full scan)
         if: always()
-        run: bash scripts/ci/summary-semgrep.sh semgrep.sarif >> "$GITHUB_STEP_SUMMARY"
+        run: MODE=report bash scripts/ci/summary-semgrep.sh semgrep.sarif >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
         if: always() && hashFiles('semgrep.sarif') != ''
@@ -90,6 +124,32 @@ jobs:
         with:
           name: semgrep-report
           path: semgrep.sarif
+
+      # ---- GATE: csak a PR által behozott ERROR szintű finding blokkol ----
+      - name: "GATE: no new ERROR findings in this PR"
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src" -w /src ${GIT_SAFE} "semgrep/semgrep:${SEMGREP_VERSION}" \
+            semgrep scan --metrics=off ${SEMGREP_CONFIGS} \
+            --baseline-commit "${BASE_SHA}" --severity ERROR --error \
+            --json --output /src/semgrep-new.json
+          rc=$?
+          set -e
+          n=$(jq '.results | length' semgrep-new.json 2>/dev/null || echo "?")
+          {
+            echo "### 🚦 SAST gate: ${n} new ERROR finding(s) vs. base \`${BASE_SHA:0:8}\`"
+            if [ "$n" != "0" ] && [ "$n" != "?" ]; then
+              echo
+              echo "**Blocked.** Fix the finding, or if it is a false positive, add a \`// nosemgrep: <rule-id>\` comment **with a justification** (reviewed in the PR)."
+              echo
+              jq -r '.results[] | "- `\(.check_id | split(".") | last)` at `\(.path):\(.start.line)`: \(.extra.message | split("\n")[0] | .[0:140])"' semgrep-new.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          # semgrep: 0 = nincs új finding, 1 = van új blokkoló finding, egyéb = tool-hiba
+          exit "$rc"
 
   sca:
     name: SCA + IaC (Trivy fs)
