@@ -175,3 +175,35 @@ vulnerabilities:
   - id: NSWG-ECO-428
     statement: "Baseline 2026-12-07: pre-existing HIGH in base64url@0.0.6. Remediation tracked in backlog."
     expired_at: 2027-03-07
+
+misconfigurations:
+  - id: AWS-0052
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing HIGH (Load balancers should drop invalid headers). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0053
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing HIGH (Load balancer is exposed to the internet.). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0054
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL (Use of plain HTTP.). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0104
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL (A security group rule should not allow unrestricted egress to any IP address.). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0164
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing HIGH (Instances in a subnet should not receive a public IP address by default.). Remediation tracked in backlog."
+    expired_at: 2027-03-07

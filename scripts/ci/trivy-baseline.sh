@@ -7,6 +7,12 @@
 # Usage: trivy-baseline.sh <days-valid> report1.json [report2.json ...] > .trivyignore.yaml
 set -euo pipefail
 days="$1"; shift
+[ "$#" -gt 0 ] || { echo "usage: $0 <days> report.json [...]" >&2; exit 2; }
+for f in "$@"; do
+  # fail loudly BEFORE writing anything: a half-written baseline is worse than none
+  [ -s "$f" ] || { echo "ERROR: report not found or empty: $f" >&2; exit 2; }
+  jq -e '.Results' "$f" >/dev/null || { echo "ERROR: not a Trivy JSON report: $f" >&2; exit 2; }
+done
 today=$(date -u +%F)
 expires=$(date -u -d "+${days} days" +%F)
 
