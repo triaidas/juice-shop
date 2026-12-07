@@ -9,7 +9,11 @@ total runner time, and the overhead compared to a build-only pipeline.
 Usage:
   python3 scripts/measure-pipeline.py --repo triaidas/juice-shop --branch master --runs 5 \
       > docs/security-pipeline-timings.md
+  python3 scripts/measure-pipeline.py --event pull_request --branch "" --runs 5   # PR runs (developer view)
   python3 scripts/measure-pipeline.py --from-dir /tmp/runs   # offline, from saved JSON
+
+Only runs with exactly the same job/step structure as the newest run are compared,
+so different workflow versions are never mixed.
 """
 import argparse
 import json
@@ -37,6 +41,10 @@ def gh_api(path):
     return json.loads(out)
 
 
+def signature(run):
+    return tuple(sorted((j["name"], s["name"]) for j in run["jobs"] for s in j.get("steps", [])))
+
+
 def load_runs(args):
     if args.from_dir:
         runs = []
@@ -44,17 +52,27 @@ def load_runs(args):
             if name.endswith(".json"):
                 with open(os.path.join(args.from_dir, name)) as f:
                     runs.append(json.load(f))
-        return runs
-    listing = gh_api(
-        f"repos/{args.repo}/actions/workflows/{args.workflow}/runs"
-        f"?branch={args.branch}&status=success&per_page={args.runs}"
-    )
-    runs = []
-    for r in listing.get("workflow_runs", [])[: args.runs]:
-        jobs = gh_api(f"repos/{args.repo}/actions/runs/{r['id']}/jobs?per_page=100")
-        runs.append({"id": r["id"], "head_sha": r["head_sha"], "event": r["event"],
-                     "created_at": r["created_at"], "jobs": jobs["jobs"]})
-    return runs
+        runs.sort(key=lambda r: r.get("created_at", ""), reverse=True)
+    else:
+        query = "status=success&per_page=50"
+        if args.branch:
+            query += f"&branch={args.branch}"
+        if args.event:
+            query += f"&event={args.event}"
+        listing = gh_api(f"repos/{args.repo}/actions/workflows/{args.workflow}/runs?{query}")
+        runs = []
+        for r in listing.get("workflow_runs", []):
+            jobs = gh_api(f"repos/{args.repo}/actions/runs/{r['id']}/jobs?per_page=100")
+            runs.append({"id": r["id"], "head_sha": r["head_sha"], "event": r["event"],
+                         "branch": r.get("head_branch"), "created_at": r["created_at"], "jobs": jobs["jobs"]})
+            same = [x for x in runs if signature(x) == signature(runs[0])]
+            if len(same) >= args.runs:
+                break
+    if not runs:
+        return [], 0
+    ref = signature(runs[0])
+    same = [r for r in runs if signature(r) == ref][: args.runs]
+    return same, len(runs) - len(same)
 
 
 def med(xs):
@@ -70,13 +88,14 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--repo", default="triaidas/juice-shop")
     p.add_argument("--workflow", default="security.yml")
-    p.add_argument("--branch", default="master")
+    p.add_argument("--branch", default="master", help='"" = all branches')
+    p.add_argument("--event", default="", help="e.g. push or pull_request")
     p.add_argument("--runs", type=int, default=5)
     p.add_argument("--from-dir")
     p.add_argument("--build-job", default="Build image")
     args = p.parse_args()
 
-    runs = load_runs(args)
+    runs, skipped = load_runs(args)
     if not runs:
         sys.exit("No successful runs found.")
 
@@ -101,8 +120,12 @@ def main():
     total = med(totals)
 
     print(f"# Security pipeline: time measurement\n")
-    print(f"Source: last {len(runs)} successful `{args.workflow}` runs on `{args.branch}` "
-          f"(run IDs: {', '.join(str(r['id']) for r in runs)}). Values in seconds: median (min–max).\n")
+    scope = f"branch `{args.branch}`" if args.branch else "all branches"
+    if args.event:
+        scope += f", event `{args.event}`"
+    print(f"Source: {len(runs)} successful `{args.workflow}` runs ({scope}) with identical job/step structure "
+          f"(run IDs: {', '.join(str(r['id']) for r in runs)}). "
+          f"{skipped} run(s) with a different workflow version were excluded. Values in seconds: median (min–max).\n")
 
     print("## Headline\n")
     print("| Metric | Median | Min | Max |")
