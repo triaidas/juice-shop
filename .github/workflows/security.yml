@@ -167,10 +167,10 @@ jobs:
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           fi
 
-      - name: Run Trivy fs (WARN mode)
+      - name: Run Trivy fs (REPORT only)
         run: |
           # secret scanner kikapcsolva: azt a gitleaks csinálja (nincs dupla finding)
-          docker run --rm -v "$PWD:/src" -w /src "${TRIVY_IMAGE}" \
+          docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache/trivy -w /src "${TRIVY_IMAGE}" \
             fs --skip-version-check --scanners vuln,misconfig --exit-code 0 \
             --skip-dirs test --skip-dirs data/static/codefixes \
             --format json --output /src/trivy-fs.json .
@@ -180,7 +180,7 @@ jobs:
 
       - name: Summary (Trivy fs)
         if: always()
-        run: bash scripts/ci/summary-trivy.sh trivy-fs.json "Trivy fs (SCA + IaC)" >> "$GITHUB_STEP_SUMMARY"
+        run: MODE=report bash scripts/ci/summary-trivy.sh trivy-fs.json "Trivy fs (SCA + IaC)" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
         if: always() && hashFiles('trivy-fs.sarif') != ''
@@ -196,6 +196,20 @@ jobs:
             trivy-fs.json
             trivy-fs.sarif
 
+
+      # ---- GATE: új, javítható CRITICAL/HIGH (a .trivyignore.yaml baseline-on kívül) ----
+      - name: "GATE: no new fixable CRITICAL/HIGH (fs + IaC)"
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache/trivy -w /src "${TRIVY_IMAGE}" \
+            fs --skip-version-check --skip-db-update --scanners vuln,misconfig \
+            --severity CRITICAL,HIGH --ignore-unfixed --ignorefile /src/.trivyignore.yaml \
+            --skip-dirs test --skip-dirs data/static/codefixes \
+            --exit-code 1 --format json --output /src/trivy-fs-gate.json .
+          rc=$?
+          set -e
+          bash scripts/ci/trivy-gate-summary.sh trivy-fs-gate.json "SCA + IaC" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
   # ---------- Build once, scan the exact same artifact ----------
   build:
     name: Build image
@@ -240,10 +254,10 @@ jobs:
         with:
           name: image-tar
 
-      - name: Run Trivy image (WARN mode)
+      - name: Run Trivy image (REPORT only)
         run: |
           # a docker save tarját olvassa, nem kell docker socket a scannernek
-          docker run --rm -v "$PWD:/src" -w /src "${TRIVY_IMAGE}" \
+          docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache/trivy -w /src "${TRIVY_IMAGE}" \
             image --skip-version-check --input /src/juice-shop.tar \
             --scanners vuln --exit-code 0 \
             --format json --output /src/trivy-image.json
@@ -254,7 +268,7 @@ jobs:
         if: always()
         run: |
           echo "Scanned image ID: \`${{ needs.build.outputs.image_id }}\`" >> "$GITHUB_STEP_SUMMARY"
-          bash scripts/ci/summary-trivy.sh trivy-image.json "Trivy image" >> "$GITHUB_STEP_SUMMARY"
+          MODE=report bash scripts/ci/summary-trivy.sh trivy-image.json "Trivy image" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: github/codeql-action/upload-sarif@v4
         if: always() && hashFiles('trivy-image.sarif') != ''
@@ -270,6 +284,20 @@ jobs:
             trivy-image.json
             trivy-image.sarif
 
+
+      # ---- GATE: új, javítható CRITICAL/HIGH az image-ben ----
+      - name: "GATE: no new fixable CRITICAL/HIGH (image)"
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache/trivy -w /src "${TRIVY_IMAGE}" \
+            image --skip-version-check --skip-db-update --input /src/juice-shop.tar \
+            --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed \
+            --ignorefile /src/.trivyignore.yaml \
+            --exit-code 1 --format json --output /src/trivy-image-gate.json
+          rc=$?
+          set -e
+          bash scripts/ci/trivy-gate-summary.sh trivy-image-gate.json "Container image" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
   sbom:
     name: SBOM (Syft, CycloneDX)
     needs: build

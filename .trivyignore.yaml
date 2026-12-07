@@ -1,0 +1,209 @@
+# Trivy baseline generated 2026-12-07 from: /tmp/tb/trivy-fs-report/trivy-fs.json /tmp/tb/trivy-image-report/trivy-image.json
+# Pre-existing findings, accepted until 2027-03-07 and tracked in the remediation backlog.
+# Do NOT add entries by hand without a statement and an expired_at date.
+# When an entry expires, the gate fails again and forces a re-review.
+
+vulnerabilities:
+  - id: CVE-2015-9235
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in jsonwebtoken@0.1.0, jsonwebtoken@0.4.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2016-1000223
+    statement: "Baseline 2026-12-07: pre-existing HIGH in jws@0.2.6. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2017-18214
+    statement: "Baseline 2026-12-07: pre-existing HIGH in moment@2.0.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2018-16487
+    statement: "Baseline 2026-12-07: pre-existing HIGH in lodash@2.4.2. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2019-10744
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in lodash@2.4.2. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2020-15084
+    statement: "Baseline 2026-12-07: pre-existing HIGH in express-jwt@0.1.3. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2021-23337
+    statement: "Baseline 2026-12-07: pre-existing HIGH in lodash@2.4.2. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2022-23539
+    statement: "Baseline 2026-12-07: pre-existing HIGH in jsonwebtoken@0.1.0, jsonwebtoken@0.4.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2022-24785
+    statement: "Baseline 2026-12-07: pre-existing HIGH in moment@2.0.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2022-25887
+    statement: "Baseline 2026-12-07: pre-existing HIGH in sanitize-html@1.4.2. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2023-46233
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in crypto-js@3.3.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2025-65945
+    statement: "Baseline 2026-12-07: pre-existing HIGH in jws@0.2.6. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-102276
+    statement: "Baseline 2026-12-07: pre-existing HIGH in brace-expansion@1.1.18. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-102278
+    statement: "Baseline 2026-12-07: pre-existing HIGH in brace-expansion@1.1.18. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-102990
+    statement: "Baseline 2026-12-07: pre-existing HIGH in basic-ftp@5.3.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-106445
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in handlebars@4.7.9. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-106446
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in handlebars@4.7.9. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-109383
+    statement: "Baseline 2026-12-07: pre-existing HIGH in undici@5.29.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-111181
+    statement: "Baseline 2026-12-07: pre-existing HIGH in body-parser@1.20.6. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-112942
+    statement: "Baseline 2026-12-07: pre-existing HIGH in vite@8.3.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-113872
+    statement: "Baseline 2026-12-07: pre-existing HIGH in multer@2.4.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-12151
+    statement: "Baseline 2026-12-07: pre-existing HIGH in undici@5.29.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-137200
+    statement: "Baseline 2026-12-07: pre-existing HIGH in engine.io@6.6.11. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140009
+    statement: "Baseline 2026-12-07: pre-existing HIGH in ws@8.18.0, ws@8.21.0, ws@8.21.3. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140229
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140230
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140231
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140234
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140236
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140238
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140239
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140240
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140244
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140246
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-140247
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-144306
+    statement: "Baseline 2026-12-07: pre-existing HIGH in engine.io@6.6.11. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-1526
+    statement: "Baseline 2026-12-07: pre-existing HIGH in undici@5.29.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-19481
+    statement: "Baseline 2026-12-07: pre-existing HIGH in @fastify/busboy@2.1.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-2229
+    statement: "Baseline 2026-12-07: pre-existing HIGH in undici@5.29.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-23745
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-23950
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-24842
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-26960
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-29786
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-31802
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-48779
+    statement: "Baseline 2026-12-07: pre-existing HIGH in ws@8.18.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-59873
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-59874
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-71851
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in crypto-js@3.3.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-73566
+    statement: "Baseline 2026-12-07: pre-existing HIGH in tar@6.2.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-84375
+    statement: "Baseline 2026-12-07: pre-existing HIGH in js-yaml@3.15.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-87018
+    statement: "Baseline 2026-12-07: pre-existing HIGH in undici@5.29.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-87776
+    statement: "Baseline 2026-12-07: pre-existing HIGH in compression@1.8.1. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: CVE-2026-90711
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL in proxy-addr@2.0.7. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: GHSA-5p4m-2wfm-xmqj
+    statement: "Baseline 2026-12-07: pre-existing HIGH in js-yaml@3.15.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: NSWG-ECO-17
+    statement: "Baseline 2026-12-07: pre-existing HIGH in jsonwebtoken@0.1.0, jsonwebtoken@0.4.0. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: NSWG-ECO-428
+    statement: "Baseline 2026-12-07: pre-existing HIGH in base64url@0.0.6. Remediation tracked in backlog."
+    expired_at: 2027-03-07
+
+misconfigurations:
+  - id: AWS-0052
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing HIGH (Load balancers should drop invalid headers). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0053
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing HIGH (Load balancer is exposed to the internet.). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0054
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL (Use of plain HTTP.). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0104
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing CRITICAL (A security group rule should not allow unrestricted egress to any IP address.). Remediation tracked in backlog."
+    expired_at: 2027-03-07
+  - id: AWS-0164
+    paths:
+      - "infrastructure/terraform/networking.tf"
+      - "terraform/networking.tf"
+    statement: "Baseline 2026-12-07: pre-existing HIGH (Instances in a subnet should not receive a public IP address by default.). Remediation tracked in backlog."
+    expired_at: 2027-03-07
